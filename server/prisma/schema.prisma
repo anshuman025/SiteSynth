@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  name          String
+  password      String
+  totalCreation Int      @default(0)
+  credits       Int      @default(20)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  projects WebsiteProject[]
+
+  @@map("user")
+}
+
+model WebsiteProject {
+  id                    String  @id @default(uuid())
+  name                  String
+  initial_prompt        String
+  current_code          String?
+  current_version_index String  @default("")
+  userId                String
+  isPublished           Boolean @default(false)
+
+  // Relations
+  conversation Conversation[]
+  versions     Version[]
+  user         User           @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  user
+  assistant
+}
+
+model Conversation {
+  id        String   @id @default(uuid())
+  role      Role
+  content   String
+  timestamp DateTime @default(now())
+  projectId String
+
+  // Relations
+  project WebsiteProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Version {
+  id          String   @id @default(uuid())
+  code        String
+  description String?
+  timestamp   DateTime @default(now())
+  projectId   String
+
+  // Relations
+  project WebsiteProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
